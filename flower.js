@@ -7,7 +7,7 @@ const SPEED = 0.65;            // scene seconds per real second
 const ZOOM = 0.84;             // leaves room above the bouquet for the words
 const HEART = { x: 360, y: 262, k: 17.4 };
 
-const canvas = document.getElementById('gul');
+const canvas = document.getElementById('flower');
 const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, preserveDrawingBuffer: false });
 
 const params = new URLSearchParams(location.search);
@@ -653,7 +653,7 @@ function start() {
     canvas.width = Math.round(cw * dpr);
     canvas.height = Math.round(ch * dpr);
     // the words rest just above the heart, wherever the canvas starts
-    const words = document.getElementById('soz');
+    const words = document.getElementById('words');
     words.style.top = `${Math.max(12, innerHeight - ch - words.offsetHeight * 0.6)}px`;
   }
   addEventListener('resize', resize);
@@ -767,7 +767,7 @@ function start() {
   for (const type of ['touchmove', 'gesturestart', 'dblclick', 'contextmenu']) {
     document.addEventListener(type, e => e.preventDefault(), { passive: false });
   }
-  const words = document.getElementById('soz');
+  const words = document.getElementById('words');
   const showWords = t => words.classList.toggle('show', t >= 3.6);
 
   if (frozen !== null) {
@@ -790,4 +790,4 @@ function start() {
 
 if (gl) start();
 else document.body.insertAdjacentHTML('beforeend',
-  '<p style="color:#f4a9bd;font:16px sans-serif;text-align:center">Bu brauzer gulni chiza olmadi. Chrome yoki Safari’da ochib ko‘ring.</p>');
+  '<p style="color:#f4a9bd;font:16px sans-serif;text-align:center">This browser could not draw the flowers. Please try Chrome or Safari.</p>');

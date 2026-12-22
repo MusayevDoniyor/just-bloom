@@ -1,11 +1,13 @@
-# Dilgul
+# Just Bloom
 
-Qorong'ida ochiladigan uchta gul: poyalar o'sadi, gulbarglar chiziqlardan rangga to'ladi,
-atrofida ipsimon lentalar va uchqunlar suzadi,
-gulbarglar to'kiladi va uchqunlardan yurak chiziladi. Sof WebGL2, kutubxonasiz va build'siz.
+Three flowers that bloom in the dark. The stems grow, the petals fill with colour from
+glowing outlines, threads and sparkles drift around them, petals fall and a heart of
+light draws itself. Plain WebGL2 with no libraries and no build step.
 
-- Ekranga tegilsa hech narsa bo'lmaydi.
-- `?t=6` — animatsiyani shu soniyada to'xtatib ko'rsatadi.
-- Lokal ishga tushirish: `index.html` ni brauzerda oching.
+**Live:** https://just-bloom.vercel.app
 
-Ilhom manbai: @diamondart.dev videosi. Bu yerdagi kod mustaqil yozilgan.
+- Touching the screen does nothing, so the scene is never interrupted.
+- `?t=6` freezes the animation at that moment.
+- To run it locally, open `index.html` in a browser.
+
+Inspired by a video by @diamondart.dev. The code here was written independently.
