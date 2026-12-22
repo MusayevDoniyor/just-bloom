@@ -644,7 +644,7 @@ function start() {
   function resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     // on narrow screens the empty sides are cropped so the flowers stay large
-    const scale = Math.min(innerWidth / 580, innerHeight * 0.9 / H);
+    const scale = Math.min(innerWidth / 580, innerHeight * 0.86 / H);
     const cw = Math.round(W * scale), ch = Math.round(H * scale);
     canvas.style.width = cw + 'px';
     canvas.style.height = ch + 'px';
@@ -654,7 +654,7 @@ function start() {
     canvas.height = Math.round(ch * dpr);
     // the words rest just above the heart, wherever the canvas starts
     const words = document.getElementById('words');
-    words.style.top = `${Math.max(12, innerHeight - ch - words.offsetHeight * 0.6)}px`;
+    words.style.top = `${Math.max(12, innerHeight - ch - words.offsetHeight * 0.85)}px`;
   }
   addEventListener('resize', resize);
   resize();
@@ -771,7 +771,7 @@ function start() {
   const showWords = t => words.classList.toggle('show', t >= 3.6);
 
   if (frozen !== null) {
-    words.style.transition = 'none';
+    words.querySelectorAll('span, strong').forEach(el => { el.style.transition = 'none'; });
     showWords(frozen);
     render(frozen);
     addEventListener('resize', () => render(frozen));
