@@ -3,21 +3,30 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Gulchiroq — senga gul</title>
+<title>Dilgul — sen uchun</title>
 <meta name="description" content="Qorong'ida ochiladigan gullar.">
-<meta property="og:title" content="Senga gul 🌸">
+<meta property="og:title" content="Bu gullar sen uchun 🌸">
 <meta property="og:description" content="Qorong'ida ochiladigan gullar.">
-<meta property="og:image" content="https://gulchiroq.vercel.app/og.jpg">
+<meta property="og:image" content="https://dilgul.vercel.app/og.jpg">
 <meta name="theme-color" content="#000000">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌸</text></svg>">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap">
 <style>
-  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
-  canvas { display: block; width: 100%; height: 100%; touch-action: manipulation; }
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; overscroll-behavior: none; }
+  body { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  #soz { position: fixed; top: 5vh; left: 16px; right: 16px; margin: 0; text-align: center;
+    font: 400 clamp(32px, min(10vw, 6.4vh), 64px)/1.2 'Great Vibes', cursive; color: #ffd9e2;
+    text-shadow: 0 0 12px rgba(255, 110, 150, .85), 0 0 34px rgba(255, 70, 120, .55);
+    opacity: 0; transform: translateY(12px); transition: opacity 3s ease, transform 3s ease; pointer-events: none; }
+  #soz.show { opacity: 1; transform: none; }
   noscript { color: #f4a9bd; font: 16px sans-serif; position: fixed; inset: 40% 0 auto; text-align: center; }
 </style>
 </head>
 <body>
 <canvas id="gul" aria-label="Ochilayotgan pushti gullar"></canvas>
+<p id="soz">Bu gullar sen uchun</p>
 <noscript>Gulni ko'rish uchun JavaScript kerak.</noscript>
 <script src="gul.js"></script>
 </body>

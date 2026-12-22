@@ -3,6 +3,9 @@
 // Scene is designed in a 720x785 space: x right, y down, z towards the viewer.
 const W = 720, H = 785, TAU = Math.PI * 2;
 const PERSPECTIVE = 1500;
+const SPEED = 0.65;            // scene seconds per real second
+const ZOOM = 0.84;             // leaves room above the bouquet for the words
+const HEART = { x: 360, y: 262, k: 17.4 };
 
 const canvas = document.getElementById('gul');
 const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, preserveDrawingBuffer: false });
@@ -43,6 +46,7 @@ vec4 place(vec3 p, int owner) {
   }
   float k = ${PERSPECTIVE}.0 / (${PERSPECTIVE}.0 - p.z);
   vec2 s = (p.xy - vec2(360.0, 392.5)) * k + vec2(360.0, 392.5);
+  s = (s - vec2(360.0, 785.0)) * ${ZOOM} + vec2(360.0, 785.0);
   return vec4(s.x / 360.0 - 1.0, 1.0 - s.y / 392.5, -p.z / 600.0, 1.0);
 }`;
 
@@ -151,26 +155,88 @@ void main() { color = vec4(vColor.rgb * vColor.a, 0.0); }`;
 
 const SPARK_VS = `#version 300 es
 precision highp float;
-layout(location=0) in vec2 aPos;
-layout(location=1) in vec2 aData; // phase, size
+layout(location=0) in vec4 aData; // four random or positional values
+layout(location=1) in float aKind; // 0 star, 1 heart of light, 2 falling petal, 3 rising heart
 uniform float uTime;
 uniform float uScale;
 out float vAlpha;
+out float vAngle;
+out float vTone;
+flat out int vKind;
 void main() {
-  float cycle = fract(uTime * 0.42 + aData.x);
-  vAlpha = pow(max(0.0, sin(cycle * 3.14159)), 6.0) * smoothstep(3.0, 4.0, uTime);
-  gl_Position = vec4(aPos.x / 360.0 - 1.0, 1.0 - aPos.y / 392.5, 0.0, 1.0);
-  gl_PointSize = aData.y * uScale;
+  vec2 pos = vec2(0.0);
+  float size = 0.0;
+  vKind = int(aKind);
+  vAngle = 0.0;
+  vTone = aData.w;
+  if (vKind == 0) {
+    pos = aData.xy;
+    float cycle = fract(uTime * 0.3 + aData.z);
+    vAlpha = pow(max(0.0, sin(cycle * 3.14159)), 6.0) * smoothstep(2.0, 3.5, uTime);
+    size = 7.0 + 11.0 * aData.w;
+  } else if (vKind == 1) {
+    float a = aData.x * 6.28318;
+    float sa = sin(a);
+    vec2 h = vec2(16.0 * sa * sa * sa,
+                  -(13.0 * cos(a) - 5.0 * cos(2.0 * a) - 2.0 * cos(3.0 * a) - cos(4.0 * a)));
+    pos = vec2(${HEART.x}.0, ${HEART.y}.0) + h * ${HEART.k} + (aData.yz - 0.5) * 16.0
+        + 2.0 * vec2(sin(uTime * 1.3 + aData.w * 6.0), cos(uTime * 1.1 + aData.w * 9.0));
+    // both halves are drawn from the top dip down to the point
+    float reach = min(aData.x, 1.0 - aData.x) * 2.0;
+    float born = 4.3 + 2.6 * reach;
+    float twinkle = 0.55 + 0.45 * sin(uTime * 2.4 + aData.w * 40.0);
+    vAlpha = smoothstep(born, born + 0.4, uTime) * twinkle;
+    size = 7.0 + 11.0 * aData.w * aData.w;
+  } else if (vKind == 2) {
+    float fall = fract(aData.y + uTime * (0.035 + 0.035 * aData.z));
+    pos = vec2(aData.x * 720.0 + 46.0 * sin(uTime * 0.7 + aData.w * 30.0 + fall * 6.0),
+               -40.0 + fall * 865.0);
+    vAngle = uTime * (0.5 + aData.w) + aData.z * 20.0;
+    vAlpha = smoothstep(2.6, 4.2, uTime) * smoothstep(0.0, 0.08, fall) * (1.0 - smoothstep(0.85, 1.0, fall));
+    size = 13.0 + 17.0 * aData.z;
+  } else {
+    float rise = fract(aData.y + uTime * (0.045 + 0.03 * aData.z));
+    pos = vec2(aData.x * 720.0 + 24.0 * sin(uTime * 0.9 + aData.w * 20.0),
+               800.0 - rise * 760.0);
+    vAlpha = smoothstep(5.0, 7.0, uTime) * sin(rise * 3.14159) * 0.75;
+    size = 11.0 + 13.0 * aData.w;
+  }
+  gl_Position = vec4(pos.x / 360.0 - 1.0, 1.0 - pos.y / 392.5, 0.0, 1.0);
+  gl_PointSize = size * uScale;
 }`;
 
 const SPARK_FS = `#version 300 es
 precision highp float;
 in float vAlpha;
+in float vAngle;
+in float vTone;
+flat in int vKind;
 out vec4 color;
 void main() {
-  vec2 p = abs(gl_PointCoord - 0.5) * 2.0;
-  float cross_ = max(step(p.x, 0.12) * (1.0 - p.y), step(p.y, 0.12) * (1.0 - p.x));
-  color = vec4(vec3(1.0, 0.90, 0.93) * cross_ * vAlpha, 0.0);
+  vec2 p = (gl_PointCoord - 0.5) * 2.0;
+  vec3 rgb;
+  float a;
+  if (vKind == 0) {
+    vec2 q = abs(p);
+    a = max(step(q.x, 0.12) * (1.0 - q.y), step(q.y, 0.12) * (1.0 - q.x));
+    rgb = vec3(1.0, 0.90, 0.93);
+  } else if (vKind == 1) {
+    a = pow(max(0.0, 1.0 - length(p)), 1.4);
+    rgb = mix(vec3(1.0, 0.42, 0.58), vec3(1.0, 0.86, 0.80), vTone * vTone);
+  } else if (vKind == 2) {
+    p = mat2(cos(vAngle), sin(vAngle), -sin(vAngle), cos(vAngle)) * p;
+    // a petal: narrow at the stalk, wide and softly notched at the tip
+    float wide = 0.55 * sqrt(max(0.0, 1.0 - p.y * p.y)) * (0.65 + 0.35 * p.y);
+    float notch = 0.18 * max(0.0, 1.0 - abs(p.x) * 5.0);
+    a = (1.0 - smoothstep(wide - 0.12, wide, abs(p.x))) * step(p.y, 0.92 - notch) * 0.8;
+    rgb = mix(vec3(0.55, 0.09, 0.24), vec3(1.0, 0.66, 0.72), 0.5 + 0.5 * p.y);
+  } else {
+    vec2 h = vec2(p.x, -p.y) * 1.25 + vec2(0.0, 0.12);
+    float f = pow(h.x * h.x + h.y * h.y - 0.6, 3.0) - h.x * h.x * h.y * h.y * h.y;
+    a = 1.0 - smoothstep(-0.02, 0.02, f);
+    rgb = vec3(1.0, 0.45, 0.60);
+  }
+  color = vec4(rgb * a * vAlpha, 0.0);
 }`;
 
 const QUAD_VS = `#version 300 es
@@ -232,7 +298,10 @@ void main() {
   col = col / (1.0 + max(col - 0.82, 0.0));
   // keep the canvas edges pure black so it blends with the page
   vec2 edge = smoothstep(vec2(0.0), vec2(0.07, 0.05), vUv) * smoothstep(vec2(0.0), vec2(0.07, 0.05), 1.0 - vUv);
-  color = vec4(col * edge.x * mix(1.0, edge.y, step(0.5, vUv.y)), 1.0);
+  col *= edge.x * mix(1.0, edge.y, step(0.5, vUv.y));
+  float aura = max(0.0, 1.0 - length((vUv - vec2(0.5, 0.52)) * vec2(2.1, 2.0)));
+  col += vec3(0.075, 0.012, 0.034) * aura * aura * uMist * (0.85 + 0.15 * sin(uTime * 1.1));
+  color = vec4(col, 1.0);
 }`;
 
 /* ---------- geometry ---------- */
@@ -559,8 +628,11 @@ function start() {
   const lineMesh = mesh(lines.array(), [3, 3, 4, 4, 1]);
 
   const sparks = [];
-  for (let i = 0; i < 46; i++) sparks.push(rand(90, 630), rand(60, 720), rand(), rand(7, 17));
-  const sparkMesh = mesh(new Float32Array(sparks), [2, 2]);
+  for (let i = 0; i < 60; i++) sparks.push(rand(70, 650), rand(30, 740), rand(), rand(), 0);
+  for (let i = 0; i < 520; i++) sparks.push((i + rand()) / 520, rand(), rand(), rand(), 1);
+  for (let i = 0; i < 24; i++) sparks.push(rand(), rand(), rand(), rand(), 2);
+  for (let i = 0; i < 11; i++) sparks.push(rand(0.08, 0.92), rand(), rand(), rand(), 3);
+  const sparkMesh = mesh(new Float32Array(sparks), [4, 1]);
   const empty = gl.createVertexArray();
 
   // The scene is rendered small and then drawn through a dot matrix.
@@ -572,7 +644,7 @@ function start() {
   function resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     // on narrow screens the empty sides are cropped so the flowers stay large
-    const scale = Math.min(innerWidth / 600, innerHeight / H);
+    const scale = Math.min(innerWidth / 580, innerHeight * 0.9 / H);
     const cw = Math.round(W * scale), ch = Math.round(H * scale);
     canvas.style.width = cw + 'px';
     canvas.style.height = ch + 'px';
@@ -580,9 +652,13 @@ function start() {
     canvas.style.margin = `${innerHeight - ch}px 0 0 ${(innerWidth - cw) / 2}px`;
     canvas.width = Math.round(cw * dpr);
     canvas.height = Math.round(ch * dpr);
+    // the words rest just above the heart, wherever the canvas starts
+    const words = document.getElementById('soz');
+    words.style.top = `${Math.max(12, innerHeight - ch - words.offsetHeight * 0.6)}px`;
   }
   addEventListener('resize', resize);
   resize();
+  document.fonts?.ready.then(resize);
 
   function blur(source, pair, radius) {
     gl.useProgram(blurProg);
@@ -687,7 +763,16 @@ function start() {
     gl.activeTexture(gl.TEXTURE0);
   }
 
+  // nothing should happen on touch: no scrolling, pull-to-refresh, zoom or menu
+  for (const type of ['touchmove', 'gesturestart', 'dblclick', 'contextmenu']) {
+    document.addEventListener(type, e => e.preventDefault(), { passive: false });
+  }
+  const words = document.getElementById('soz');
+  const showWords = t => words.classList.toggle('show', t >= 3.6);
+
   if (frozen !== null) {
+    words.style.transition = 'none';
+    showWords(frozen);
     render(frozen);
     addEventListener('resize', () => render(frozen));
     return;
@@ -695,11 +780,12 @@ function start() {
   let origin = null;
   const frame = now => {
     origin ??= now;
-    render((now - origin) / 1000);
+    const t = (now - origin) / 1000 * SPEED;
+    showWords(t);
+    render(t);
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
-  canvas.addEventListener('click', () => { origin = null; });
 }
 
 if (gl) start();
