@@ -22,9 +22,9 @@ const rand = (a = 0, b = 1) => {
 
 // center, radius, tilt (rx: nod, ry: turn), bud time, colour-fill time, dissolve time
 const FLOWERS = [
-  { c: [442, 150, -30], r: 122, rx: -0.50, ry: 0.22, rz: 0.15, grow: 0.95, fill: 2.75, melt: 9.9 },
-  { c: [235, 325, 0],   r: 124, rx: -0.42, ry: -0.42, rz: -0.20, grow: 0.75, fill: 2.40, melt: 8.6 },
-  { c: [462, 478, 60],  r: 140, rx: -0.20, ry: 0.10, rz: 0.05, grow: 0.50, fill: 1.95, melt: 7.3 },
+  { c: [442, 150, -30], r: 118, rx: -0.50, ry: 0.22, rz: 0.15, grow: 1.10, fill: 2.60, melt: 9.9 },
+  { c: [235, 325, 0],   r: 119, rx: -0.42, ry: -0.25, rz: -0.20, grow: 0.90, fill: 2.10, melt: 8.6 },
+  { c: [462, 478, 60],  r: 133, rx: -0.20, ry: 0.10, rz: 0.05, grow: 0.55, fill: 1.75, melt: 7.3 },
 ];
 
 /* ---------- shaders ---------- */
@@ -79,12 +79,12 @@ out vec4 color;
 void main() {
   float s = vData.x, v = vData.y, layer = vData.z, rnd = vData.w;
   float av = abs(v);
-  float fill = uFill[vOwner];
-  float rim = max(smoothstep(0.86, 1.0, av), smoothstep(0.93, 1.0, s));
+  float fill = clamp(uFill[vOwner] * 2.0 - layer, 0.0, 1.0);
+  float rim = max(smoothstep(0.80, 1.0, av), smoothstep(0.89, 1.0, s));
 
   if (uGhost > 0.5) {
     float line = smoothstep(0.90, 1.0, av) + smoothstep(0.945, 1.0, s);
-    float a = (clamp(line, 0.0, 1.0) * 0.30 + 0.016) * (1.0 - 0.93 * fill);
+    float a = (clamp(line, 0.0, 1.0) * 0.30 * smoothstep(0.15, 0.55, s) + 0.016) * (1.0 - 0.93 * fill);
     color = vec4(vec3(0.93, 0.62, 0.70) * a, 0.0);
     return;
   }
@@ -99,8 +99,8 @@ void main() {
   float warm = clamp(1.15 - 1.75 * layer, 0.0, 1.0);
   vec3 body = mix(pink, peach, warm);
   vec3 tip = mix(pale, cream, warm);
-  vec3 col = mix(deep, body, smoothstep(0.08, 0.68, s + 0.12 * rnd));
-  col = mix(col, tip, 0.72 * smoothstep(0.62, 1.0, s));
+  vec3 col = mix(deep, body, smoothstep(0.34, 0.94, s + 0.10 * rnd));
+  col = mix(col, tip, 0.45 * smoothstep(0.74, 1.0, s));
 
   float vein = pow(1.0 - abs(sin(3.14159 * (6.0 * v + 0.5 * sin(2.5 * s + rnd * 6.0)))), 7.0);
   col *= 1.0 + 0.24 * vein * smoothstep(0.15, 0.6, s);
@@ -108,8 +108,8 @@ void main() {
   vec3 n = normalize(vNormal);
   float light = abs(dot(n, normalize(vec3(-0.35, -0.55, 0.75))));
   col *= 0.42 + 0.68 * light;
-  col *= 0.45 + 0.55 * smoothstep(0.0, 0.62, s);
-  col = mix(col, vec3(1.0, 0.80, 0.84), rim * (0.32 + 0.3 * rnd));
+  col *= 0.34 + 0.66 * smoothstep(0.12, 0.82, s);
+  col = mix(col, vec3(1.0, 0.80, 0.84), rim * (0.46 + 0.34 * rnd));
   col += vec3(0.20, 0.09, 0.0) * warm * (1.0 - s * 0.6);
 
   float a = fill * (0.86 + 0.14 * rim);
@@ -227,7 +227,8 @@ void main() {
   float halo = dot(wide, vec3(0.45, 0.35, 0.35));
   vec3 mist = vec3(0.62, 0.40, 0.50) * halo * (0.35 + wisp) * uMist * 0.85;
 
-  vec3 col = scene * 0.77 + glow * 0.20 + wide * vec3(0.30, 0.17, 0.23) + mist;
+  float top = smoothstep(1.0, 0.84, vUv.y);
+  vec3 col = scene * 0.84 + (glow * 0.18 + wide * vec3(0.28, 0.14, 0.20) + mist) * top;
   col = col / (1.0 + max(col - 0.82, 0.0));
   // keep the canvas edges pure black so it blends with the page
   vec2 edge = smoothstep(vec2(0.0), vec2(0.07, 0.05), vUv) * smoothstep(vec2(0.0), vec2(0.07, 0.05), 1.0 - vUv);
@@ -253,9 +254,9 @@ const RINGS = [
   { n: 5, len: 0.40, wid: 0.25, a0: 10, a1: -18, base: 0.05, lift: 0.17 },
   { n: 5, len: 0.51, wid: 0.32, a0: 22, a1: 2,   base: 0.08, lift: 0.13 },
   { n: 6, len: 0.64, wid: 0.38, a0: 34, a1: 22,  base: 0.10, lift: 0.08 },
-  { n: 6, len: 0.80, wid: 0.45, a0: 46, a1: 52,  base: 0.10, lift: 0.02 },
-  { n: 7, len: 0.93, wid: 0.48, a0: 62, a1: 82,  base: 0.09, lift: -0.04 },
-  { n: 7, len: 1.00, wid: 0.46, a0: 84, a1: 112, base: 0.06, lift: -0.10 },
+  { n: 5, len: 0.80, wid: 0.58, a0: 46, a1: 52,  base: 0.10, lift: 0.02 },
+  { n: 6, len: 0.93, wid: 0.62, a0: 62, a1: 82,  base: 0.09, lift: -0.04 },
+  { n: 6, len: 0.99, wid: 0.60, a0: 84, a1: 112, base: 0.06, lift: -0.10 },
 ];
 
 const NS = 16, NV = 14;
@@ -264,15 +265,15 @@ function buildPetals() {
   const data = [], index = [], edges = [];
   FLOWERS.forEach((flower, owner) => {
     // tip the flower head from "up" towards the camera
-    const facing = { ...flower, rx: flower.rx - 0.65 };
+    const facing = { ...flower, rx: flower.rx - 0.80 };
     RINGS.forEach((ring, ri) => {
       const layer = ri / (RINGS.length - 1);
       const spin = rand(0, TAU);
       for (let k = 0; k < ring.n; k++) {
-        const azimuth = spin + (k / ring.n) * TAU + rand(-0.18, 0.18);
-        const len = ring.len * rand(0.90, 1.08) * flower.r;
+        const azimuth = spin + (k / ring.n) * TAU + rand(-0.34, 0.34);
+        const len = ring.len * rand(0.84, 1.12) * flower.r;
         const wid = ring.wid * rand(0.92, 1.10) * flower.r * 1.08;
-        const twist = rand(-0.12, 0.12), phase = rand(0, TAU), rnd = rand();
+        const twist = rand(-0.34, 0.34), phase = rand(0, TAU), rnd = rand();
         const radial = [Math.cos(azimuth), 0, Math.sin(azimuth)];
         const across = [-Math.sin(azimuth), 0, Math.cos(azimuth)];
 
@@ -290,12 +291,12 @@ function buildPetals() {
         for (let i = 0; i <= NS; i++) {
           const s = i / NS;
           const tipRound = Math.sqrt(clamp(1 - Math.pow(clamp((s - 0.62) / 0.38), 2.2)));
-          const half = wid * (0.20 + 0.80 * Math.sin(Math.PI / 2 * clamp(s / 0.62))) * (0.30 + 0.70 * tipRound);
+          const half = wid * (0.20 + 0.80 * Math.sin(Math.PI / 2 * clamp(s / 0.62))) * (0.06 + 0.94 * tipRound);
           const row = [];
           for (let j = 0; j <= NV; j++) {
             const v = j / NV * 2 - 1;
-            const notch = 1 - 0.09 * Math.exp(-v * v * 30) * Math.pow(s, 8);
-            const ruffle = Math.sin(v * 7 + phase) * 0.035 * flower.r * Math.pow(s, 3) * (0.4 + layer);
+            const notch = 1 - 0.045 * Math.exp(-v * v * 30) * Math.pow(s, 8);
+            const ruffle = Math.sin(v * 7 + phase) * 0.040 * flower.r * Math.pow(s, 3) * (0.4 + layer);
             const cup = v * v * half * 0.46 * (1.25 - 0.7 * layer);
             const o = spine[i][0] * notch - cup * 0.75 + ruffle * 0.6 + twist * v * s * len * 0.3;
             const h = spine[i][1] * notch + cup * 0.6 + ruffle;
@@ -422,7 +423,7 @@ function buildOutlines(lines, edges) {
   for (const { owner, path } of edges) {
     const flower = FLOWERS[owner];
     lines.add(path, owner, flower.grow + rand(0.1, 0.9), 0.7,
-      u => [0.95, 0.66, 0.74, 0.025 + 0.045 * Math.sin(u * Math.PI)]);
+      u => [0.98, 0.72, 0.80, 0.04 + 0.08 * Math.sin(u * Math.PI)]);
   }
 }
 
@@ -447,8 +448,8 @@ function buildRibbons(lines) {
     for (let n = 0; n < 20; n++) {
       const a = n / 20 * TAU + rand(-0.25, 0.25);
       const dir = n % 2 ? 1 : -1;
-      let x = cx + Math.cos(a) * R * rand(0.30, 0.80);
-      let y = cy + Math.sin(a) * R * rand(0.40, 0.70);
+      let x = cx + Math.cos(a) * R * rand(0.58, 0.98);
+      let y = cy + Math.sin(a) * R * rand(0.55, 0.92);
       let z = cz + rand(-0.2, 0.55) * R;
       let heading = a + dir * rand(0.4, 1.1);
       const total = R * rand(0.85, 1.6);
@@ -649,10 +650,14 @@ function start() {
     gl.uniform1f(petalProg.loc('uGhost'), 1);
     gl.drawElements(gl.TRIANGLES, petalMesh.count, gl.UNSIGNED_INT, 0);
 
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthMask(false);
     place(lineProg);
     gl.uniform1f(lineProg.loc('uFlow'), 0.22);
     gl.bindVertexArray(lineMesh.vao);
     gl.drawArrays(gl.LINES, stemCount, lineMesh.count - stemCount);
+    gl.depthMask(true);
+    gl.disable(gl.DEPTH_TEST);
 
     gl.useProgram(sparkProg);
     gl.uniform1f(sparkProg.loc('uTime'), t);
